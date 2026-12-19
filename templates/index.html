@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tamper-Evident Digital Evidence Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-5xl mx-auto px-4 py-10">
+    <!-- Header -->
+    <header class="mb-8 border-b border-slate-800 pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-3 w-3 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-semibold uppercase tracking-widest text-emerald-400">Stateless · Zero-Database · HMAC-SHA256</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mt-1">
+          Digital Evidence Vault
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Portable cryptographic receipts with hash-chained custody history.
+        </p>
+      </div>
+      <div class="text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2">
+        No server storage · Receipts travel with your files
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="flex gap-2 mb-6 border-b border-slate-800 pb-3">
+      <button id="tab-generate" onclick="switchTab('generate')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white transition">
+        1. Generate Evidence
+      </button>
+      <button id="tab-transfer" onclick="switchTab('transfer')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 transition">
+        2. Transfer Custody
+      </button>
+      <button id="tab-verify" onclick="switchTab('verify')" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-900 text-slate-300 hover:bg-slate-800 transition">
+        3. Verify Integrity
+      </button>
+    </div>
+
+    <!-- Global Alert -->
+    <div id="alert-box" class="hidden mb-6 rounded-xl p-4 border text-sm"></div>
+
+    <!-- Panel 1: Generate -->
+    <section id="panel-generate" class="panel bg-slate-900/70 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-white mb-1">Generate Synthetic Evidence</h2>
+      <p class="text-sm text-slate-400 mb-6">
+        Creates mock forensic data in memory, hashes it with SHA-256, signs a genesis block, and downloads both the evidence file and its <code class="text-indigo-300">.manifest.json</code>.
+      </p>
+      <form id="form-generate" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Case ID</label>
+          <input type="text" name="case_id" required placeholder="CASE-2026-042"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Creator / Collector</label>
+          <input type="text" name="creator" required placeholder="Det. A. Rivera"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Data Type</label>
+          <select name="data_type"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <option value="Network Access Log">Network Access Log (JSON)</option>
+            <option value="Financial Transaction Record">Financial Transaction Record (CSV)</option>
+            <option value="Device Telemetry">Device Telemetry (JSON)</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3 pt-2">
+          <button type="submit"
+            class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition">
+            Generate &amp; Download Evidence + Manifest
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Panel 2: Transfer -->
+    <section id="panel-transfer" class="panel hidden bg-slate-900/70 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-white mb-1">Track Custody Transfer</h2>
+      <p class="text-sm text-slate-400 mb-6">
+        Validates the existing HMAC chain and file SHA-256, appends a signed <code class="text-indigo-300">TRANSFER</code> block, and downloads the updated manifest.
+      </p>
+      <form id="form-transfer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Evidence File</label>
+          <input type="file" name="evidence_file" required
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Manifest File (.manifest.json)</label>
+          <input type="file" name="manifest_file" accept=".json" required
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Current Holder</label>
+          <input type="text" name="current_holder" required placeholder="Det. A. Rivera"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">New Holder</label>
+          <input type="text" name="new_holder" required placeholder="Forensic Lab B"
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="sm:col-span-2 pt-2">
+          <button type="submit"
+            class="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition">
+            Validate &amp; Download Updated Manifest
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Panel 3: Verify -->
+    <section id="panel-verify" class="panel hidden bg-slate-900/70 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-lg font-semibold text-white mb-1">Verify Integrity &amp; Audit History</h2>
+      <p class="text-sm text-slate-400 mb-6">
+        Recomputes the file's SHA-256 in memory and verifies every HMAC signature and <code class="text-indigo-300">prev_hash</code> link.
+      </p>
+      <form id="form-verify" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Evidence File</label>
+          <input type="file" name="evidence_file" required
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Manifest File (.manifest.json)</label>
+          <input type="file" name="manifest_file" accept=".json" required
+            class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+        </div>
+        <div class="sm:col-span-2 pt-2">
+          <button type="submit"
+            class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white transition">
+            Verify File &amp; Chain
+          </button>
+        </div>
+      </form>
+
+      <!-- Verification Output -->
+      <div id="verify-result" class="hidden mt-8 space-y-6">
+        <div id="verify-banner" class="rounded-xl p-5 border"></div>
+        <div id="verify-hashes" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono space-y-1.5 break-all"></div>
+        <div>
+          <h3 class="text-sm font-semibold text-slate-200 mb-4">Chain-of-Custody Timeline</h3>
+          <ol id="verify-timeline" class="relative border-l border-slate-700 ml-3 space-y-6"></ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function switchTab(name) {
+      document.querySelectorAll(".panel").forEach((el) => el.classList.add("hidden"));
+      document.getElementById(`panel-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.classList.remove("bg-indigo-600", "text-white");
+        btn.classList.add("bg-slate-900", "text-slate-300");
+      });
+      const active = document.getElementById(`tab-${name}`);
+      active.classList.remove("bg-slate-900", "text-slate-300");
+      active.classList.add("bg-indigo-600", "text-white");
+      hideAlert();
+    }
+
+    function showAlert(message, type = "info") {
+      const box = document.getElementById("alert-box");
+      box.classList.remove("hidden", "bg-emerald-950/60", "border-emerald-700", "text-emerald-200",
+        "bg-rose-950/60", "border-rose-700", "text-rose-200",
+        "bg-indigo-950/60", "border-indigo-700", "text-indigo-200");
+      if (type === "success") {
+        box.classList.add("bg-emerald-950/60", "border-emerald-700", "text-emerald-200");
+      } else if (type === "error") {
+        box.classList.add("bg-rose-950/60", "border-rose-700", "text-rose-200");
+      } else {
+        box.classList.add("bg-indigo-950/60", "border-indigo-700", "text-indigo-200");
+      }
+      box.textContent = message;
+    }
+
+    function hideAlert() {
+      document.getElementById("alert-box").classList.add("hidden");
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function base64ToBlob(b64, mimeType) {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mimeType });
+    }
+
+    // 1. Generate
+    document.getElementById("form-generate").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(data.error || "Failed to generate evidence.", "error");
+          return;
+        }
+        downloadBlob(base64ToBlob(data.content_b64, data.mime_type), data.filename);
+        const manifestBlob = new Blob([JSON.stringify(data.manifest, null, 2)], { type: "application/json" });
+        setTimeout(() => downloadBlob(manifestBlob, data.manifest_filename), 250);
+        showAlert(`Generated ${data.filename} and ${data.manifest_filename}.`, "success");
+      } catch (err) {
+        showAlert("Network error while generating evidence.", "error");
+      }
+    });
+
+    // 2. Transfer
+    document.getElementById("form-transfer").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const formData = new FormData(e.target);
+
+      try {
+        const res = await fetch("/api/transfer", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = data.reasons ? ` (${data.reasons.join(" ")})` : "";
+          showAlert((data.error || "Transfer failed.") + detail, "error");
+          return;
+        }
+        const manifestBlob = new Blob([JSON.stringify(data.manifest, null, 2)], { type: "application/json" });
+        downloadBlob(manifestBlob, data.manifest_filename);
+        showAlert(`Custody transfer recorded. Downloaded updated ${data.manifest_filename}.`, "success");
+      } catch (err) {
+        showAlert("Network error while recording transfer.", "error");
+      }
+    });
+
+    // 3. Verify
+    document.getElementById("form-verify").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const formData = new FormData(e.target);
+
+      try {
+        const res = await fetch("/api/verify", { method: "POST", body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showAlert(data.error || "Verification failed.", "error");
+          return;
+        }
+
+        const resultBox = document.getElementById("verify-result");
+        const banner = document.getElementById("verify-banner");
+        const hashes = document.getElementById("verify-hashes");
+        const timeline = document.getElementById("verify-timeline");
+
+        resultBox.classList.remove("hidden");
+        banner.className = "rounded-xl p-5 border";
+
+        if (data.verified) {
+          banner.classList.add("bg-emerald-950/60", "border-emerald-600", "text-emerald-200");
+          banner.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="px-2.5 py-1 rounded-md bg-emerald-500 text-slate-950 text-xs font-bold tracking-wider">VERIFIED</span>
+              <span class="font-semibold">Evidence integrity and full HMAC custody chain are intact.</span>
+            </div>`;
+        } else {
+          banner.classList.add("bg-rose-950/60", "border-rose-600", "text-rose-200");
+          const reasonsHtml = (data.reasons || []).map((r) => `<li>${r}</li>`).join("");
+          banner.innerHTML = `
+            <div class="flex items-center gap-3 mb-2">
+              <span class="px-2.5 py-1 rounded-md bg-rose-500 text-white text-xs font-bold tracking-wider">TAMPERED</span>
+              <span class="font-semibold">Integrity check failed!</span>
+            </div>
+            <ul class="list-disc list-inside text-xs space-y-1 text-rose-300">${reasonsHtml}</ul>`;
+        }
+
+        hashes.innerHTML = `
+          <div><span class="text-slate-400">Computed SHA-256:</span> <span class="text-slate-200">${data.computed_sha256 || "N/A"}</span></div>
+          <div><span class="text-slate-400">Manifest SHA-256:</span> <span class="text-slate-200">${data.expected_sha256 || "N/A"}</span></div>
+        `;
+
+        timeline.innerHTML = "";
+        const chain = (data.manifest && Array.isArray(data.manifest.chain)) ? data.manifest.chain : [];
+        chain.forEach((block) => {
+          const li = document.createElement("li");
+          li.className = "ml-6";
+          const badgeColor = block.action === "CREATED" ? "bg-indigo-500" : "bg-emerald-500";
+          li.innerHTML = `
+            <span class="absolute -left-2 flex h-4 w-4 items-center justify-center rounded-full ${badgeColor} ring-4 ring-slate-900"></span>
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">#${block.index} · ${block.action}</span>
+                <span class="text-xs text-slate-400">${block.timestamp || ""}</span>
+              </div>
+              <p class="text-sm text-slate-200">${block.notes || ""}</p>
+              <div class="mt-2 text-xs text-slate-400">Holder: <span class="text-slate-200">${block.holder || "N/A"}</span></div>
+              <div class="mt-1 text-[11px] font-mono text-slate-500 truncate">Sig: ${block.signature || ""}</div>
+            </div>
+          `;
+          timeline.appendChild(li);
+        });
+      } catch (err) {
+        showAlert("Network error while verifying evidence.", "error");
+      }
+    });
+  </script>
+</body>
+</html>
